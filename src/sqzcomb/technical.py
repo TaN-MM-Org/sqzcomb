@@ -74,7 +74,7 @@ is the same in both units).
 What the tests hold this module to: a closed form (a passive mode with
 a bright mean field, whose phase quadrature picks up exactly
 4 eta |c|^2 S_eps / (1 + omega^2)); a time-domain Monte-Carlo
-simulation of the same linear equations with coloured classical noise;
+simulation of the same linear equations with colored classical noise;
 zero added noise when S_eps = 0; and the Parseval unit checks.
 """
 from __future__ import annotations

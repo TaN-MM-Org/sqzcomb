@@ -10,6 +10,10 @@ Methodological basis: T. M. Mahim, M. M. Rahman and A. S. M. Mohsin,
 "Overcoming the 3 dB squeezing extraction limit in silicon carbide
 microcombs with a photonic molecule," Optics Express 34(18),
 34822-34834 (2026), https://doi.org/10.1364/OE.612248 (open access).
+The Raman noise of glass and the soliton timing noise (new in 0.20)
+follow T. M. Mahim, M. M. Rahman and A. S. M. Mohsin, "The Raman
+self-frequency shift predicts thermal timing noise in soliton
+microcombs" (manuscript, 2026).
 """
 from .lle import lle_evolve, homogeneous_steady_states
 from .linearize import fluctuation_matrix, single_mode_parametric
@@ -61,12 +65,24 @@ from .technical import (classical_noise_variance,
                         pump_noise_drive, resonance_noise_drive)
 from .pulsed import (covariance_evolution, parametric_pulse_drift,
                      temporal_mode_variance)
+from .raman import (FIBER_GAIN_CALIBRATION, MEASURED_SHOCK_TIMES,
+                    RamanResponse, noise_factor,
+                    noise_factor_from_shock_time, raman_fraction_from_gain,
+                    raman_gain, raman_noise_spectrum, scaled_to_shock_time,
+                    shock_time, silica_response, timing_noise_ratio_estimate)
+from .raman_lle import (raman_fluctuation_matrix, raman_kernel,
+                        raman_lle_evolve, raman_noise_covariance,
+                        raman_output_variance, raman_steady_state,
+                        spectral_center)
+from .timing import (SolitonComb, TimingNoise, bao_vacuum_timing_psd,
+                     phase_noise_dbc, shock_time_from_shift,
+                     soliton_pump_range, soliton_timing_noise)
 from .resonance import (fit_complex_transmission,
                         fit_resonance_transmission, fit_split_resonance,
                         split_transmission, through_amplitude,
                         through_transmission)
 
-__version__ = "0.19.0"
+__version__ = "0.20.0"
 __all__ = [
     "lle_evolve", "homogeneous_steady_states",
     "fluctuation_matrix", "single_mode_parametric",
@@ -119,4 +135,16 @@ __all__ = [
     "through_amplitude", "fit_complex_transmission",
     # new in 0.19
     "optimal_band_angle",
+    # new in 0.20
+    "RamanResponse", "silica_response", "raman_noise_spectrum",
+    "shock_time", "noise_factor", "noise_factor_from_shock_time",
+    "timing_noise_ratio_estimate", "scaled_to_shock_time",
+    "raman_fraction_from_gain", "raman_gain", "MEASURED_SHOCK_TIMES",
+    "FIBER_GAIN_CALIBRATION",
+    "raman_kernel", "raman_lle_evolve", "raman_steady_state",
+    "raman_fluctuation_matrix", "raman_noise_covariance",
+    "raman_output_variance", "spectral_center",
+    "SolitonComb", "TimingNoise", "soliton_timing_noise",
+    "soliton_pump_range", "phase_noise_dbc", "bao_vacuum_timing_psd",
+    "shock_time_from_shift",
 ]
