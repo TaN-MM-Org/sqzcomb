@@ -2,7 +2,7 @@
 document.
 
 Each tutorial is run as a script; its output must equal the output
-quoted in its own docstring (which the README repeats), and its key
+quoted in its own docstring (which docs/examples.md repeats), and its key
 numbers are checked against the true values the synthetic data were
 made from, within the error bars the tutorial prints.
 """
