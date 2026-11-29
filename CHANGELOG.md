@@ -1,5 +1,122 @@
 # Changelog
 
+## 0.20.0 (2026-11-28)
+
+The Raman noise of glass, and what it does to a soliton comb's timing
+and to squeezed light. Silica's delayed (Raman) response drags a
+soliton's spectrum to the red; by the fluctuation-dissipation theorem
+the same response also kicks the soliton at random, with a size fixed
+by the measured drag. This release follows T. M. Mahim, M. M. Rahman
+and A. S. M. Mohsin, "The Raman self-frequency shift predicts thermal
+timing noise in soliton microcombs" (manuscript, 2026), and reproduces
+its numbers in the tests. The README is now short, with the details in
+`docs/`, as in kpenvelope.
+
+### Added
+
+- `sqzcomb.raman`: the Raman response of silica in three published
+  models (`silica_response("hc" | "la" | "bw")`, Hollenbeck-Cantrell
+  with the mode table printed in the py-fmas reference manual,
+  Lin-Agrawal, Blow-Wood), with the fraction `f_R` set from the Raman
+  gain of fibers (0.219, 0.244, 0.202); any other response through
+  `RamanResponse.damped_oscillator` or `RamanResponse.from_function`,
+  each with a required `reference`. `raman_noise_spectrum` (the noise
+  from the fluctuation-dissipation theorem, Drummond and Corney 2001),
+  `shock_time` and `noise_factor` (the drag and the noise of a sech
+  soliton, Eqs. (S5) and (3) of the paper), `noise_factor_from_shock_time`
+  and `timing_noise_ratio_estimate` (the law
+  `R = (32/5)(k_B T / hbar) tau_R delta_omega / kappa`, Eq. (4)),
+  `scaled_to_shock_time`, `raman_gain`, `raman_fraction_from_gain`, and
+  the measured shock times of silica and silicon nitride resonators
+  with their sources (`MEASURED_SHOCK_TIMES`). Example 31.
+- `sqzcomb.raman_lle`: the LLE with the delayed response.
+  `raman_steady_state` finds a soliton under the Raman drag together
+  with its drift speed (Newton's method bordered by a fixed position,
+  continued in `f_R`); `raman_lle_evolve` steps the same equation in
+  time; both take shifts of single resonances (an avoided crossing).
+  `raman_fluctuation_matrix` (equal to `fluctuation_matrix` for
+  `f_R = 0`), `raman_noise_covariance` and `raman_output_variance` add
+  the Raman noise to any squeezing spectrum (example 33);
+  `spectral_center` and `raman_kernel`.
+- `sqzcomb.timing`: `SolitonComb` (a soliton microcomb in laboratory
+  units, with a required `reference`) and `soliton_timing_noise`, the
+  timing noise from the exact linear theory: vacuum and Raman parts,
+  with the full Raman drag or without it (`drag=False`), as one-sided
+  spectra in s^2/Hz (with `g0_hz`) and as low-offset ratios, plus the
+  self-frequency shift, the change of the repetition rate, a grid check
+  on half the points and the soliton's stability. A list of
+  temperatures solves the soliton once; `mode_shifts` adds an avoided
+  crossing; `window="ring"` uses the whole ring. Also
+  `shock_time_from_shift` (the shock time a measured shift implies),
+  `soliton_pump_range`, `phase_noise_dbc` and `bao_vacuum_timing_psd`
+  (Eq. (1) of Bao et al. 2021). Examples 32 and 34.
+- `docs/examples.md`, `docs/reference.md`, `docs/checks.md` and
+  `docs/limits.md`, which hold what the README held, now with examples
+  31 to 34; the source distribution ships `docs/`.
+- New test files `tests/test_raman.py` (15 tests),
+  `tests/test_raman_lle.py` (11), `tests/test_timing.py` (18) and
+  `tests/test_timing_monte_carlo.py` (1).
+
+### Changed
+
+- The README is a short overview (what it can do, install, two worked
+  examples, how it is checked, what it does not do, citing); the
+  examples, reference, checks, corrections and limits moved to `docs/`
+  unchanged apart from their links and the new material. Examples 1 to
+  30 print the same as with 0.19.0 (all rerun).
+- The limit "the spectrum itself (thermorefractive, Raman, laser noise)
+  is not computed from material physics" now excludes the Raman noise
+  of glass, which is computed from a cited response; and the package
+  ships its first material numbers, the published Raman models of
+  silica and the measured shock times, each with its source.
+- pyproject description and keywords; 376 tests (331 in 0.19.0).
+
+### Not included
+
+- Raman responses of materials other than silica: none ship, because
+  a response for a crystal line needs its measured position, width and
+  strength, which you supply (`damped_oscillator`).
+- The low-frequency Raman scattering of silica (below about 0.5 THz),
+  Brillouin scattering and guided acoustic waves: the shipped models
+  are fitted at terahertz frequencies and say nothing reliable there.
+- Dispersive waves beyond single shifted resonances, dispersion beyond
+  D2 in `SolitonComb`, the coupling of counter-propagating solitons and
+  the measurement chain in the timing model.
+- A check against a measured timing spectrum: the paper finds that the
+  measurement it can compare with matches the vacuum-only model, in
+  tension with the prediction, and proposes tests that can decide;
+  there is no data yet that the package could be checked against.
+
+### Checks (tests)
+
+- Response models against a direct transform of `h(t)` (1.0e-7);
+  Table S1 of the paper to its printed digits; the 32/5 and `pi^4/30`
+  integrals (1e-12); the law never above the exact factor and within
+  1.5 % from 118 to 250 fs (worst 0.9895); the long-pulse limit (worst
+  4.1e-4); Corney and Drummond's printed `F(0) = 4.6e-2` (0.0465).
+- The Raman LLE: `f_R = 0` gives the package's own matrices bit for
+  bit; two paths to the Raman matrix (1.2e-16); the Jacobian against
+  central differences (4.6e-11, falling as the step squared); the
+  Newton state drifts in time at the speed Newton found (5e-6) and
+  keeps its shape (1.1e-5); red shift, and a repetition-rate change of
+  `D2` times the shift (within 1.3 %); the shock-term drift against
+  Eq. (S5) (0.74 %).
+- Raman noise in squeezing: equal to the classical detuning noise of
+  `sqzcomb.technical` when only its zero-frequency part is kept
+  (1e-12); the output noise integrates to the Lyapunov solution
+  (1e-8).
+- Timing: Supplement S5 ratios 1.1740 and 3.1028 (paper 1.174 and
+  3.103), and 11.603 (11.605) with the pump fitted to the BW value at
+  a detuning of 30.5; Table S2 for devices A and B within 0.4 %; 300,
+  77 and 0 K for device A; the absolute spectra of Supplement S9
+  within 0.23 % and the Kwon et al. phase noise within 0.032 dB; the
+  silicon nitride comb of Section 6 within 0.4 %; the 146.1 pJ soliton
+  energy; Bao et al.'s Eq. (1) against the two-sided vacuum spectrum
+  (1 %); the crossing numbers of Supplement S12 (1.5e-3, with the
+  crossing on the red side, see the limits page); window, longer window
+  and whole ring agree (1e-5); a Monte-Carlo simulation of the
+  nonlinear LLE within 25 % (measured -3.0 % and +6.4 %).
+
 ## 0.19.0 (2026-11-25)
 
 The best fixed local-oscillator angle over a band for any model (the

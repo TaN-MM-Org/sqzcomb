@@ -5,8 +5,8 @@ authors:
   - family-names: Mahim
     given-names: Tanvir M.
     orcid: "https://orcid.org/0000-0002-4550-3248"
-version: 0.19.0
-date-released: 2026-11-25
+version: 0.20.0
+date-released: 2026-11-28
 license: Apache-2.0
 repository-code: "https://github.com/TaN-MM-Org/sqzcomb"
 identifiers:
@@ -30,3 +30,14 @@ references:
     end: 34834
     year: 2026
     doi: 10.1364/OE.612248
+  - type: unpublished
+    title: "The Raman self-frequency shift predicts thermal timing noise in soliton microcombs"
+    authors:
+      - family-names: Mahim
+        given-names: Tanvir M.
+      - family-names: Rahman
+        given-names: M. Mosaddequr
+      - family-names: Mohsin
+        given-names: Abu S. M.
+    year: 2026
+    notes: "Manuscript; the source of the Raman noise and soliton timing tools of version 0.20"
