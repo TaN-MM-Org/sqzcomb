@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.1 (2026-12-03)
+
+Documentation only: no code, results or printed output changed.
+
+### Changed
+
+- Plainer wording in `docs/`: the double hyphen used as a dash is
+  replaced by a colon, a comma or parentheses, and units use American
+  spelling.
+
 ## 0.20.0 (2026-11-28)
 
 The Raman noise of glass, and what it does to a soliton comb's timing
