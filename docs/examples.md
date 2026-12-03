@@ -266,7 +266,7 @@ inferred source antisqueezing: 8.99 dB
 refused: the measured uncertainty product S*A = 0.157739 is below the vacuum product 0.25: impossible for any source followed by loss (loss only grows the product). Check the shot-noise calibration
 ```
 
-Under the standard model -- a pure squeezed state followed by loss --
+Under the standard model (a pure squeezed state followed by loss)
 the measured squeezed and antisqueezed levels fix the total efficiency
 and the source in closed form. This is a model statement, not a
 measurement: if the source is less pure than assumed (excess phase
