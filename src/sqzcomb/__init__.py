@@ -82,7 +82,7 @@ from .resonance import (fit_complex_transmission,
                         split_transmission, through_amplitude,
                         through_transmission)
 
-__version__ = "0.20.0"
+__version__ = "0.20.1"
 __all__ = [
     "lle_evolve", "homogeneous_steady_states",
     "fluctuation_matrix", "single_mode_parametric",
