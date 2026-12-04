@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.21.0 (2026-12-04)
+
+New tools from the revised Raman timing paper (T. M. Mahim, M. M.
+Rahman and A. S. M. Mohsin, "The Raman self-frequency shift predicts
+thermal timing noise in soliton microcombs", manuscript, 2026). The
+tests reproduce its new numbers (`tests/test_v021.py`). No earlier
+result changes: examples 1 to 34 print the same as with 0.20.0.
+
+### Added
+
+- `soliton_window`: the least pump power and the range of loaded
+  linewidths that can hold a soliton at a given detuning, in laboratory
+  units, with the power read in the fiber or as absorbed, and whether a
+  stated linewidth can work (`SolitonWindow`). Reproduces the analysis
+  of the comb of Jeong et al. in Supplement S9.
+- `kerr_shift_from_gamma`: `g0` from a waveguide's `gamma`, the
+  wavelength, the line spacing and the ring length.
+- `raman_shift_estimate` and `shock_time_from_shift_estimate`: the
+  closed-form (shock-term) self-frequency shift and its inverse, next
+  to the full-model `shock_time_from_shift`; within 5 % of the full
+  model for the silica devices of the paper.
+- `detuning_scan`: the full model at several detunings of one device
+  (fixed D2 and pump-to-threshold ratio, response scaled to a shock
+  time at each width), with absolute coefficients when `g0` is given
+  (`DetuningScan`).
+- `scan_rejection_chance`: the exact chance that a scan with a given
+  error per reading rejects the wrong model (one free scale per model,
+  chi-squared test), with an optional simulation as a check
+  (`ScanTest`). Reproduces Section S14.
+- `noise_share_below`: the share of the noise from vibrations below a
+  frequency. `law_correction`: the factor `q-bar` between the exact
+  noise and the simple law (Eq. (S6)). `lin_agrawal_parts`: the
+  Lin-Agrawal model split into its oscillator and Boson-peak parts.
+- Examples 35 to 38 in `docs/examples.md`.
+- Tests of further paper numbers with tools that already existed: the
+  temperature and linewidth series of device A (Section S7), the
+  linewidth and detuning scans of device B (Section S14), the
+  response of Bao et al.'s simulations and its full-model result, and
+  nine more mode-crossing cases (Section S12).
+
+### Changed
+
+- `docs/limits.md` and a test comment no longer say that the paper's
+  side of a mode crossing seems to differ from this package's: the
+  revised paper states that "below the pump" means lower optical
+  frequency, which is the negative offsets here.
+
 ## 0.20.1 (2026-12-03)
 
 Documentation only: no code, results or printed output changed.

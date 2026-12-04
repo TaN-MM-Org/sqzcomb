@@ -5,8 +5,8 @@ authors:
   - family-names: Mahim
     given-names: Tanvir M.
     orcid: "https://orcid.org/0000-0002-4550-3248"
-version: 0.20.1
-date-released: 2026-12-03
+version: 0.21.0
+date-released: 2026-12-04
 license: Apache-2.0
 repository-code: "https://github.com/TaN-MM-Org/sqzcomb"
 identifiers:
@@ -40,4 +40,4 @@ references:
       - family-names: Mohsin
         given-names: Abu S. M.
     year: 2026
-    notes: "Manuscript; the source of the Raman noise and soliton timing tools of version 0.20"
+    notes: "Manuscript; the source of the Raman noise and soliton timing tools of versions 0.20 and 0.21"

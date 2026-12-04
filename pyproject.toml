@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sqzcomb"
-version = "0.20.1"
+version = "0.21.0"
 description = "Squeezed light and timing noise in Kerr microcombs: Lugiato-Lefever steady states, linearized quantum noise, detected output spectra, and the Raman noise of glass"
 readme = "README.md"
 license = "Apache-2.0"

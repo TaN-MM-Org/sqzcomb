@@ -46,7 +46,7 @@ why instead of printing a number that only looks right.
 - Planning: will the planned measurement pin down the numbers, and how
   hard to pump for a target squeezing.
 
-**The Raman noise of glass, and soliton timing (new in 0.20)**
+**The Raman noise of glass, and soliton timing (new in 0.20; more in 0.21)**
 
 - The Raman response of silica (three published models), its noise
   from the fluctuation-dissipation theorem, and the simple law that
@@ -56,6 +56,10 @@ why instead of printing a number that only looks right.
   ratios, spectra in s^2/Hz, phase noise of a microwave carrier,
   temperature, and avoided mode crossings.
 - The Raman noise added to any squeezing spectrum.
+- New in 0.21: whether a stated pump power, linewidth and detuning can
+  hold a soliton at all; the self-frequency shift in closed form; which
+  vibrations of the glass make the noise; and the planning of a
+  detuning scan, with the exact chance that it tells the models apart.
 
 ## Install
 
@@ -166,7 +170,7 @@ The details live in the `docs` folder:
 
 ## How it is checked
 
-376 automated tests run on every change, on Python 3.9 to 3.14 and
+410 automated tests run on every change, on Python 3.9 to 3.14 and
 with the oldest NumPy, SciPy and QuTiP the package allows. They compare
 against a closed-form result, an exact identity, a published number or
 the same quantity worked out a second, different way; none compares
