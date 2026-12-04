@@ -7,17 +7,18 @@ release), and the tutorial scripts in `examples/`. Back to the
 ## Examples
 
 Each example below runs as written, and the output shown is what it
-printed with sqzcomb 0.20.0. Examples 1 to 30 print the same as with
-0.19.0, examples 1 to 27 the same as with 0.18.0, examples 1 to 25 the
+printed with sqzcomb 0.21.0. Examples 1 to 34 print the same as with
+0.20.0, examples 1 to 30 the same as with 0.19.0, examples 1 to 27 the same as with 0.18.0, examples 1 to 25 the
 same as with 0.17.0, and examples 1 to 23 the same as with 0.16.0;
 examples 1 to 21 print the same as with 0.15.1, except one line of
 example 5, which 0.16.0 corrected (see
 [Corrections](checks.md#corrections)). The device and pump numbers are
 illustrative values chosen for the example, not measured data, except
 the measured pair in example 6, which is quoted from the paper named
-there, and the device of examples 32 and 34 (device A of the timing
-paper, built from the published parameters of a silica wedge
-resonator).
+there, the devices of examples 32, 34, 37 and 38 (devices A and B of
+the timing paper, built from the published parameters of silica wedge
+resonators) and the stated numbers of the comb in example 35, quoted
+from the paper named there.
 
 ### 1. From lab numbers to model units
 
@@ -1534,6 +1535,150 @@ the shock time that goes with it. Measuring the shift and the timing
 noise in the same resonator, at several detunings, is the test the
 paper proposes: the Raman share should grow nearly in proportion to the
 detuning, with no free parameter.
+
+### 35. Can the stated numbers hold a soliton?
+
+A paper often gives a linewidth, a detuning and a pump power. They must
+fit together: a soliton needs a detuning of more than sqrt(3)/2
+linewidths and enough pump. `soliton_window` checks this in laboratory
+units.
+
+```python
+import numpy as np
+import sqzcomb as sq
+
+# Stated numbers of Jeong et al., Optica 7, 1108 (2020): 3 mm silica
+# wedge, 21.96 GHz, intrinsic Q 1.06e8 at 1550 nm, 40 mW, detuning
+# 7.0 MHz, full linewidth 1.2e7 rad/s.
+g0 = sq.kerr_shift_from_gamma(2.75e-3, 1550e-9, 21.96e9, np.pi * 3e-3)
+print(f"g = {2 * np.pi * g0:.3e} rad/s")
+w = sq.soliton_window(intrinsic_linewidth_hz=193.4e12 / 1.06e8,
+                      detuning_hz=7.0e6, g0_hz=g0, wavelength_m=1550e-9,
+                      pump_power_w=0.040, linewidth_hz=1.2e7 / (2 * np.pi))
+print(w.summary())
+a = sq.soliton_window(193.4e12 / 1.06e8, 7.0e6, g0, 1550e-9, 0.040,
+                      linewidth_hz=1.2e7 / (2 * np.pi), absorbed=True)
+print(f"if 40 mW is absorbed: {a.fiber_power_w * 1e3:.0f} mW in the fiber")
+```
+
+```
+g = 1.602e-03 rad/s
+least fiber power that holds a soliton: 32.7 mW
+allowed loaded linewidths: 2.56 to 6.37 MHz
+at 1.91 MHz: f^2 = 1.24, needs more than 5.94; no soliton can exist
+if 40 mW is absorbed: 234 mW in the fiber
+```
+
+The stated linewidth is far too narrow for 40 mW at this detuning: only
+loaded linewidths from 2.56 to 6.37 MHz work (2.56 to 6.36 MHz with the
+stated `g` of 1.6e-3 rad/s, as in Supplement S9 of the paper), and at
+least 33 mW is needed even at the best coupling. If the 40 mW was the
+absorbed power instead, the stated linewidth works but needs about
+234 mW in the fiber. `kerr_shift_from_gamma` turns the waveguide's
+`gamma` into `g`, using `v_g = FSR L`.
+
+### 36. Which vibrations make the noise
+
+```python
+import sqzcomb as sq
+
+hc = sq.silica_response("hc")
+cuts = [0.5e12, 1e12, 2e12, 3e12, 4e12]
+share = sq.noise_share_below(hc, 131e-15, 300.0, cuts)
+print("share of G below 0.5, 1, 2, 3, 4 THz:",
+      ", ".join(f"{s:.3f}" for s in share))
+for T in (300.0, 77.0):
+    print(f"q-bar at {T:.0f} K: {sq.law_correction(hc, 131e-15, T):.4f}")
+main, boson = sq.lin_agrawal_parts()
+la = sq.silica_response("la")
+part = sq.noise_factor(boson, 131e-15, 300.0) / sq.noise_factor(la, 131e-15,
+                                                                300.0)
+print(f"Boson-peak part of the LA model: {part:.1%} of G")
+```
+
+```
+share of G below 0.5, 1, 2, 3, 4 THz: 0.022, 0.149, 0.628, 0.907, 0.983
+q-bar at 300 K: 1.0086
+q-bar at 77 K: 1.1254
+Boson-peak part of the LA model: 55.5% of G
+```
+
+Most of the noise of a 131 fs soliton comes from vibrations between 1
+and 3 THz, well below silica's main Raman peak near 13 THz, so that is
+the part of a glass model that must be right. `law_correction` is how
+much the exact noise exceeds the simple law: under 1 % at room
+temperature, about 13 % at 77 K. The Lin-Agrawal model's Boson-peak
+term, the low-frequency vibrations found in all glasses, gives more
+than half of the noise.
+
+### 37. The self-frequency shift in closed form
+
+```python
+import sqzcomb as sq
+
+comb = sq.SolitonComb(fsr_hz=21.9e9, linewidth_hz=2.1e6,
+                      detuning_hz=9.5 * 2.1e6, soliton_width_s=131e-15,
+                      reference="device A of Table 1, Mahim et al. (2026)")
+est = sq.raman_shift_estimate(comb, 2.49e-15)
+glass = sq.scaled_to_shock_time(sq.silica_response("hc"), 2.49e-15,
+                                comb.width)
+full = sq.soliton_timing_noise(comb, response=glass, points=512,
+                               check=False).frequency_shift_hz
+print(f"closed form {est / 1e9:.1f} GHz, full model {full / 1e9:.1f} GHz")
+print(f"shock time back from the full-model shift: "
+      f"{sq.shock_time_from_shift_estimate(comb, full) * 1e15:.2f} fs")
+```
+
+```
+closed form -234.0 GHz, full model -226.7 GHz
+shock time back from the full-model shift: 2.41 fs
+```
+
+`raman_shift_estimate` is the textbook formula, `8 tau_R D2 / (15 kappa
+D1^2 tau_s^4)`. It is quick, and here within about 3 % of the full
+model; the inverse reads a shock time from a measured shift. For a
+final number use `shock_time_from_shift` (example 34), which keeps the
+shape of the response and the shift's effect on the soliton.
+
+### 38. Planning a detuning scan
+
+A detuning scan tests the Raman noise without trusting the absolute
+calibration of the timing measurement: fit each model with one free
+scale and see which one the data reject.
+
+```python
+import sqzcomb as sq
+
+comb = sq.SolitonComb(fsr_hz=9.4e9, linewidth_hz=0.8e6, detuning_hz=9.0e6,
+                      soliton_width_s=245e-15,
+                      reference="device B, Section S14 of Mahim et al.")
+det = [2.25e6, 3.18e6, 4.50e6, 6.36e6, 9.00e6]
+scan = sq.detuning_scan(comb, det, 2.49e-15, points=512, check=False)
+for d, w, r in zip(det, scan.soliton_widths_s, scan.total_over_vacuum_only):
+    print(f"{d / 1e6:5.2f} MHz  width {w * 1e15:4.0f} fs  total/vacuum-only "
+          f"{r:.2f}")
+for err in (0.10, 0.20):
+    t = sq.scan_rejection_chance(scan.total_over_vacuum_only, err,
+                                 simulations=100000, seed=3)
+    print(f"{err:.0%} error: wrong model rejected with chance "
+          f"{t.chance:.4f} (simulated {t.simulated:.4f})")
+```
+
+```
+ 2.25 MHz  width  490 fs  total/vacuum-only 2.87
+ 3.18 MHz  width  412 fs  total/vacuum-only 3.59
+ 4.50 MHz  width  346 fs  total/vacuum-only 4.57
+ 6.36 MHz  width  291 fs  total/vacuum-only 5.80
+ 9.00 MHz  width  245 fs  total/vacuum-only 7.09
+10% error: wrong model rejected with chance 1.0000 (simulated 1.0000)
+20% error: wrong model rejected with chance 0.6549 (simulated 0.6563)
+```
+
+These are the five readings of Section S14 of the paper, from 2.25 to
+9 MHz. With 10 % error per reading the wrong model is rejected (at
+p < 0.01) essentially always; with 20 % error only two times in three.
+The chance is exact for independent Gaussian errors in the logarithm
+of each reading; the simulation is a check. The scan takes about 10 s.
 
 ## Tutorials
 

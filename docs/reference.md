@@ -331,7 +331,7 @@ come from. Back to the [README](../README.md).
   under-coupled, from a scan of the transmission with its phase, with
   error bars and a model check (example 26).
 
-**Raman response and noise of glass (new in 0.20)**
+**Raman response and noise of glass (new in 0.20; more in 0.21)**
 
 - `silica_response(model, fraction)`: the three standard Raman models
   of silica: Hollenbeck-Cantrell ("hc", 13 vibrational modes),
@@ -351,6 +351,15 @@ come from. Back to the [README](../README.md).
 - `scaled_to_shock_time`: rescale a response to a measured shock
   time; `MEASURED_SHOCK_TIMES` lists the values measured in silica and
   silicon nitride resonators, with their sources.
+- `noise_share_below(response, width, T, frequency_hz)` (new in 0.21):
+  the share of the noise that comes from vibrations below a frequency,
+  so you can see which part of a glass model must be right.
+- `law_correction(response, width, T)` (new in 0.21): the factor by
+  which the exact noise exceeds the simple law (`q-bar` of Eq. (S6));
+  within 1 % at room temperature, up to 15 % at 77 K.
+- `lin_agrawal_parts()` (new in 0.21): the Lin-Agrawal model split
+  into its oscillator part and its Boson-peak part, whose drag and
+  noise add up to the whole (example 36).
 
 **The LLE with the Raman response (new in 0.20)**
 
@@ -367,7 +376,7 @@ come from. Back to the [README](../README.md).
   self-frequency shift of a state, `raman_kernel` the response on the
   grid.
 
-**Soliton timing noise (new in 0.20)**
+**Soliton timing noise (new in 0.20; more in 0.21)**
 
 - `SolitonComb`: a soliton microcomb in laboratory units, with line
   spacing, linewidth, detuning, and either `d2_hz` or the soliton width;
@@ -382,6 +391,21 @@ come from. Back to the [README](../README.md).
   mode crossing; `drag=False` keeps only the noise.
 - `shock_time_from_shift`: the shock time that a measured
   self-frequency shift implies (example 34).
+- `raman_shift_estimate`, `shock_time_from_shift_estimate` (new in
+  0.21): the same link in closed form, `Omega = 8 tau_R D2 / (15 kappa
+  D1^2 tau_s^4)`, for a quick number; within 5 % of the full model for
+  the silica devices of the paper (example 37).
+- `soliton_window(intrinsic_linewidth_hz, detuning_hz, g0_hz,
+  wavelength_m, pump_power_w)` (new in 0.21): the least pump power and
+  the loaded linewidths that can hold a soliton, with the power read in
+  the fiber or as absorbed, and whether a stated linewidth can work
+  (example 35). `kerr_shift_from_gamma` gives `g0` from the waveguide's
+  `gamma`.
+- `detuning_scan(comb, detunings_hz, shock_time_s)` and
+  `scan_rejection_chance(ratios, relative_error)` (new in 0.21): the
+  full model at several detunings of one device, and the chance that
+  such a scan, with a given error per reading, rejects the wrong model
+  (exact, with an optional simulation as a check; example 38).
 - `soliton_pump_range`, `phase_noise_dbc`, and
   `bao_vacuum_timing_psd` (Eq. (1) of Bao et al., Nat. Phys. 17, 462
   (2021), for comparison).

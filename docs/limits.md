@@ -39,12 +39,28 @@ What 0.20.0 adds to the picture (Raman noise and soliton timing):
   ratios depend on it only weakly (at a detuning of 30.5 linewidths
   the Blow-Wood ratio goes from 6.00 to 6.32 when the pump goes from
   1.38 to 8 times the least), but give `pump_power_w` when you know it.
-- **The side of a crossing.** This package puts lines above the pump at
-  positive offsets, a sign fixed by the red self-frequency shift. It
-  reproduces the crossing numbers of Supplement S12 of the paper when
-  the crossing labeled "+1 THz" there is placed 1 THz below the pump.
-  Either the paper measures those offsets the other way, or its sign
-  differs; the tests document the reading used.
+- **The side of a crossing.** This package puts lines above the pump
+  (higher optical frequency) at positive offsets, a sign fixed by the
+  red self-frequency shift, so a crossing "1 THz below the pump" is
+  `mode_shifts=[(-1e12, shift_hz)]`. The revised paper states the same
+  reading (below the pump means lower optical frequency; its own code
+  counts those lines with positive mode numbers), and the tests
+  reproduce all its crossing cases with this sign. Up to 0.20 this page
+  said the paper's sign seemed to differ: the earlier version of the
+  paper gave signed offsets ("+1 THz") without saying which side was
+  positive.
+- **Closed-form shift.** `raman_shift_estimate` is the first-order
+  (shock-term) formula. It leaves out the shift's own effect on the
+  soliton, recoil from dispersive waves and mode crossings, so a
+  measured shift read with it can give a shock time that is too low;
+  for a final number use `shock_time_from_shift`.
+- **Soliton window.** `soliton_window` uses the standard existence
+  range of the plain model (sqrt(3) < zeta_0 < pi^2 f^2 / 8). Thermal
+  effects, mode crossings and the Raman shift move the real edges.
+- **Scan planning.** `scan_rejection_chance` assumes independent
+  Gaussian errors in the logarithm of each reading, the same model
+  shape at every detuning, and a fixed pump-to-threshold ratio; a
+  changed pump level moved the total by about 5 % in the paper's test.
 - **Shift to shock time.** `shock_time_from_shift` keeps the shape of
   the response you give and fits its strength. It takes the shift as
   the power-weighted center of the soliton's lines (the pump line

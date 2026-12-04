@@ -5,7 +5,7 @@ corrections made in past versions. Back to the [README](../README.md).
 
 ## How the results are checked
 
-376 automated tests run on every push and pull request, on Python 3.9,
+410 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest versions the package allows (NumPy 1.22.0, SciPy 1.10.0, QuTiP
 4.7.0). The five QuTiP tests are skipped when QuTiP is not installed,
@@ -203,6 +203,80 @@ with the tolerances the tests use:
 - The five fixes under [Corrections](#corrections) each have a test
   that fails on 0.17.0 (`tests/test_audit_018.py`; three of its 14
   tests are checks of calls that were already right).
+
+**New in 0.21: the revised timing paper**
+
+The revised paper (Supplement Sections S4, S7, S9, S10, S12 and S14)
+adds numbers that 0.20 did not check; `tests/test_v021.py` reproduces
+them. These tests were written after the paper's own cross-check of
+sqzcomb 0.20.0 (its Section S5), so that check stays independent.
+
+- Where the noise comes from: the share of `G` below 0.5, 1, 2, 3 and
+  4 THz (HC, 300 K, 131 fs) is 0.0217, 0.1486, 0.6278, 0.9072, 0.9829,
+  against the printed 0.022, 0.150, 0.629, 0.908, 0.983 (within
+  0.0015). A second route, the noise factor of a response cut off at
+  2 THz over the whole, gives the same share (relative 1e-6).
+- `q-bar` of Eq. (S6), for HC and LA from 118 to 250 fs: 1.0026 to
+  1.0106 at 300 K (printed 1.003 to 1.010) and 1.039 to 1.153 at 77 K
+  (printed 1.04 to 1.15); it equals `G` over the law to 1e-12.
+- The Boson-peak part of the LA model: its spectrum equals a direct
+  numerical transform of its time-domain form (1e-9); the two parts
+  add up to the whole model in shock time and `G` (relative 1e-9); the
+  Boson part gives 50.9 % to 55.5 % of both from 118 to 245 fs
+  (printed 51 to 56 %), and its gain peaks at 2.9 THz (as printed).
+- The response of Bao et al.'s simulations (a line at 14 THz, 5 THz
+  wide): shock time 0.621 fs and `G` 0.158 at 118 fs (printed 0.62 and
+  0.16), 0.910 fs for `f_R = 0.22` (0.91); with their simulation set
+  the full model gives `R` 2.158, a vacuum part 3.1 % low and a total
+  of 3.06 (printed 2.16, 3 %, 3.1), 1.32 at 0 K (1.3) and 3.80 for
+  `f_R = 0.22` (3.8).
+- `kerr_shift_from_gamma`: 1.602e-3 rad/s for the comb of Jeong et al.
+  (printed 1.60e-3), and the same number as `kerr_shift_from_n2` when
+  `gamma` and `V_eff` are written from `n2` and the group index
+  (relative 1e-12).
+- `soliton_window` for the same comb: least power 32.7 mW (printed
+  33), allowed linewidths 2.559 to 6.359 MHz (2.56 to 6.36), 74.8 mW
+  for 16 MHz (75), `f^2` 1.24 against 5.94 needed (1.24, 5.94), 234
+  mW in the fiber in the absorbed reading (about 235), at least 81.8 %
+  absorbed (82 %), `f^2` 3.80 at critical coupling (3.80). A brute-force
+  scan of 4000 linewidths through the two inequalities finds the same
+  edges within one step; 1 % less than the least power leaves no
+  range.
+- `raman_shift_estimate` for the silicon nitride sample of Section
+  S10: 4.9 nm gives 0.386 fs (printed 0.38), 0.452 fs at 131.6 fs
+  (0.45); 0.64 and 0.73 fs give 6.94 and 7.92 nm (printed 7.0 and 8.0,
+  which round the 0.45 fs step first). Against the full model the
+  closed form is within 5 % for devices A and B at 0.5, 1.8 and 2.49 fs
+  (measured 0.97 to 1.05).
+- Section S7, device A at 2.49 fs: the total at twelve temperatures
+  from 0 to 400 K and `R` and `V/V0` at seven linewidths, within
+  0.3 % (Table 1's detuning is rounded to 9.5 linewidths).
+- Section S14, device B: the linewidth scan (0.8 to 3.2 MHz, three
+  shock times) within 0.005 of the printed values, and the device at
+  2.4 MHz within 0.05 % of the Section S5 values; the detuning scan
+  (2.25 to 18 MHz at 2.49 fs) with widths 490 to 173 fs, ratios within
+  0.006 of the printed values and the ends within 0.05 % of Section
+  S5; the vacuum-only noise rises 3.22 times (3.2) and the full model
+  7.96 times (7.5 to 9.7 over the three shock times).
+- `scan_rejection_chance` with the printed scan ratios: noncentrality
+  50.7 to 52.7 (printed 51 to 53), and exact chances of 63.2 to 65.7 %
+  (five readings, 20 %) and 83.7 to 95.4 % (seven readings), against
+  the paper's simulations of 1000 sets, 64 to 67 % and 84 to 96 %,
+  inside their sampling error. The exact value agrees with 200000
+  simulated data sets within four standard errors, also with unequal
+  errors, and with the hand formula for two readings (1e-9).
+- Section S12: nine more crossing cases (shifts of -1, +1, +3 and +10
+  linewidths 1 THz below the pump, -3 and +3 at 1.5 THz above, -3 and
+  +3 at 2.5 THz below, +10 at 0.5 THz below) within 0.001 (worst
+  5.5e-4), and -10 linewidths at 0.5 THz below the pump, which
+  destroys the soliton in the paper, makes the solver stop with an
+  error here. On the whole ring (2048 points, one grid line per comb
+  line; about 90 s per run, so not in the test suite) the cases -3 and
+  +3 at 1 THz below, -3 at 1.5 THz above and -3 at 2.5 THz below agree
+  within 0.001; -10 linewidths at 1 THz below gives 0.549, 0.949,
+  0.525 against the printed 0.536, 0.948, 0.512. That strong crossing
+  sits next to the soliton's own band and is sensitive to the exact
+  detuning, which Table 1 rounds.
 
 **New in 0.20: Raman noise and soliton timing**
 
@@ -500,7 +574,13 @@ calculations:
 
 ## Corrections
 
-**0.20.0 (this release)** adds new tools and changes no earlier
+**0.21.0 (this release)** adds new tools and changes no earlier
+result: examples 1 to 34 print the same digits as with 0.20.0. One
+statement in the documentation is corrected: `docs/limits.md` said the
+side of a mode crossing in the paper seemed to be the opposite of this
+package's; the revised paper states its convention, and it is the same.
+
+**0.20.0** adds new tools and changes no earlier
 result: examples 1 to 30 print the same digits as with 0.19.0.
 
 **0.19.0** refuses inputs that gave a wrong or NaN
