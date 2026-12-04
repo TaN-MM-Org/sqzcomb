@@ -262,13 +262,12 @@ def test_phase_noise_of_supplement_s9_kwon():
 
 def test_mode_crossing_of_supplement_s12():
     # device A, 2.49 fs, 512 points (one grid line ~4 comb lines). The
-    # paper lists (vacuum part, R, total) relative to no crossing: at
-    # "+1 THz" with -3 kappa: 0.938, 0.989, 0.930, and with -10 kappa:
-    # 0.336, 0.870, 0.300. This package puts those numbers 1 THz to the
-    # red of the pump (lower optical frequency, the side the soliton
-    # shifts to); on the blue side the changes are smaller (0.986, 0.993,
-    # 0.980 for -3 kappa). The sign of this package's axis is fixed by
-    # the red self-frequency shift.
+    # paper lists (vacuum part, R, total) relative to no crossing, 1 THz
+    # below the pump: with -3 kappa 0.938, 0.989, 0.930, and with -10
+    # kappa 0.336, 0.870, 0.300. "Below" is lower optical frequency, the
+    # side the soliton shifts to, as the revised paper states; here that
+    # is a negative offset. On the blue side the changes are smaller
+    # (0.986, 0.993, 0.980 for -3 kappa). More cases: test_v021.py.
     comb = _table1("A")
     r = sq.scaled_to_shock_time(sq.silica_response("hc"), 2.49e-15,
                                 comb.width)
