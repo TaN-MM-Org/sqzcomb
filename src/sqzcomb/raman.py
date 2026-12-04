@@ -117,7 +117,8 @@ __all__ = ["RamanResponse", "silica_response", "raman_noise_spectrum",
            "shock_time", "noise_factor", "noise_factor_from_shock_time",
            "timing_noise_ratio_estimate", "scaled_to_shock_time",
            "raman_fraction_from_gain", "raman_gain", "MEASURED_SHOCK_TIMES",
-           "FIBER_GAIN_CALIBRATION"]
+           "FIBER_GAIN_CALIBRATION", "noise_share_below", "law_correction",
+           "lin_agrawal_parts"]
 
 # --------------------------------------------------------------------
 # cited numbers
@@ -549,3 +550,107 @@ def scaled_to_shock_time(response, shock_time_s, soliton_width):
     return response.with_fraction(
         f, f"f_R scaled to shock time {target:.4g} s at width "
            f"{float(soliton_width):.4g} s")
+
+
+# --------------------------------------------------------------------
+# where the noise comes from (new in 0.21)
+# --------------------------------------------------------------------
+
+def _noise_integral(response, ts, T, upper):
+    def integrand(w):
+        x = 0.5 * np.pi * w * ts
+        if x <= 0:
+            return 0.0
+        return w ** 4 * float(raman_noise_spectrum(response, np.array([w]),
+                                                   T)[0]) / np.sinh(x) ** 2
+    return _quad(integrand, upper, _points(ts, upper))
+
+
+def noise_share_below(response, soliton_width, temperature, frequency_hz):
+    """The share of the noise factor G that comes from vibrations below
+    a frequency (new in 0.21).
+
+    frequency_hz : the cut, as an ordinary frequency Omega / 2 pi (Hz);
+        a list gives a list of shares.
+
+    G averages the Raman noise over the soliton's band with the weight
+    Omega^4 / sinh^2(pi Omega tau_s / 2); this returns the part of that
+    average from 0 up to the cut, divided by the whole. It tells you
+    which part of the glass response sets the noise, and so which part
+    of a model must be right. Supplement S4 of the paper below gives,
+    for the HC model at 300 K and 131 fs, 0.022, 0.150, 0.629, 0.908 and
+    0.983 below 0.5, 1, 2, 3 and 4 THz (checked in the tests).
+    """
+    ts = _check_width(soliton_width)
+    T = _check_temperature(temperature)
+    many = np.ndim(frequency_hz) > 0
+    cuts = [float(x) for x in np.atleast_1d(frequency_hz)]
+    if not all(np.isfinite(x) and x >= 0 for x in cuts):
+        raise ValueError("the cut frequency must be finite and >= 0 (Hz)")
+    up = _band(ts)
+    whole = _noise_integral(response, ts, T, up)
+    if whole <= 0:
+        raise ValueError("this response gives no noise")
+    out = [min(_noise_integral(response, ts, T, min(2 * np.pi * x, up))
+               / whole, 1.0) if x > 0 else 0.0 for x in cuts]
+    return out if many else out[0]
+
+
+def law_correction(response, soliton_width, temperature):
+    """The factor q-bar in G = (32/5) (k_B T / hbar) tau_R q-bar
+    (Supplement Eq. (S6) of the paper below; new in 0.21).
+
+    It is the exact noise factor (`noise_factor`) over the simple law
+    (`noise_factor_from_shock_time` with this response's shock time):
+    the average of (hbar Omega / k_B T)(n_th + 1/2) over the band, which
+    is never below 1. The paper gives 1.003 to 1.010 at 300 K and 1.04
+    to 1.15 at 77 K for the HC and LA models and widths of 118 to 250
+    fs (checked in the tests). Use it to see how far the simple law can
+    be trusted at a temperature: at 300 K it is within 1 %; cooled
+    resonators need the exact value. At 0 K the law gives zero, so the
+    factor is not defined there and a ValueError is raised.
+    """
+    T = _check_temperature(temperature)
+    if T == 0.0:
+        raise ValueError("at 0 K the law gives zero; use noise_factor")
+    law = noise_factor_from_shock_time(shock_time(response, soliton_width), T)
+    if law <= 0:
+        raise ValueError("this response gives no drag")
+    return float(noise_factor(response, soliton_width, T) / law)
+
+
+def _boson_spectrum(omega, taub=96e-15):
+    a = 1.0 / taub - 1j * np.asarray(omega, dtype=float)
+    return (2.0 * taub / a - 1.0 / (a * a)) / taub ** 2
+
+
+def lin_agrawal_parts(fraction=None):
+    """The Lin-Agrawal model split into its two parts (new in 0.21):
+    (oscillator part, Boson-peak part).
+
+    The LA model is h = (1 - f_b) h_BW + f_b h_b, with h_b = (2 tau_b -
+    t) exp(-t / tau_b) / tau_b^2, f_b = 0.21 and tau_b = 96 fs; Lin and
+    Agrawal (Opt. Lett. 31, 3086 (2006)) attribute h_b to the Boson
+    peak, the excess of low-frequency vibrations found in glasses. Each
+    part is returned as a unit-area response with its share of the
+    fraction, f_R (1 - f_b) and f_R f_b, where f_R is the given fraction
+    or by default the fiber calibration of the whole LA model (0.244).
+
+    The shock time and the noise factor are both linear in Im H, so
+    they split exactly: the values of the two parts add up to those of
+    `silica_response("la")` (checked in the tests). Supplement S4 of the
+    paper below finds that the Boson-peak part gives 51 to 56 % of both
+    for widths of 118 to 245 fs.
+    """
+    whole = silica_response("la", fraction)
+    fb = 0.21
+    fr = float(whole.fraction)
+    ref = whole.reference
+    main = RamanResponse(
+        "Lin-Agrawal, oscillator part", fr * (1.0 - fb),
+        lambda w: _bw_spectrum(w, 12.2e-15, 32e-15),
+        ref + "; oscillator part, fraction f_R (1 - f_b)")
+    boson = RamanResponse(
+        "Lin-Agrawal, Boson-peak part", fr * fb, _boson_spectrum,
+        ref + "; Boson-peak part, fraction f_R f_b")
+    return main, boson

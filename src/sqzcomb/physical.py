@@ -54,7 +54,8 @@ from scipy.constants import hbar as _HBAR
 __all__ = ["RingSpec", "normalized_pump", "threshold_power",
            "normalized_detuning", "normalized_dispersion",
            "normalized_frequency", "physical_frequency",
-           "intracavity_photons", "kerr_shift_from_n2"]
+           "intracavity_photons", "kerr_shift_from_n2",
+           "kerr_shift_from_gamma"]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -196,4 +197,34 @@ def kerr_shift_from_n2(n2_m2_per_w, n0, v_eff_m3, lambda_m):
             raise ValueError(f"{name} must be finite and positive")
     w0 = 2.0 * np.pi * _C_LIGHT / lam
     g0 = _HBAR * w0 ** 2 * _C_LIGHT * n2 / (n0 ** 2 * V)
+    return float(g0 / (2.0 * np.pi))
+
+
+def kerr_shift_from_gamma(gamma_per_w_per_m, wavelength_m, fsr_hz,
+                          circumference_m):
+    """Single-photon Kerr shift g0 / 2 pi (Hz) of a ring from its
+    waveguide nonlinear coefficient gamma (new in 0.21):
+
+        g0 = gamma hbar omega0 v_g^2 / L,   v_g = FSR L,
+
+    so g0 = gamma hbar omega0 FSR^2 L. This is the form used in
+    Supplement S9 of T. M. Mahim et al. (see `sqzcomb.timing`), where
+    gamma = 2.75 /W/km, L = pi x 3 mm and FSR = 21.96 GHz give
+    g0 = 1.60e-3 rad/s, the value stated by Jeong et al., Optica 7, 1108
+    (2020) (checked in the tests). It follows from gamma = n2 omega0 /
+    (c A_eff) and V_eff = A_eff L in `kerr_shift_from_n2`, with the
+    group index taking the place of the refractive index.
+
+    gamma_per_w_per_m : gamma in 1/(W m) (2.75 /W/km is 2.75e-3);
+    wavelength_m : pump wavelength; fsr_hz : free spectral range;
+    circumference_m : ring length L (the group velocity is FSR L).
+    """
+    vals = (("gamma", gamma_per_w_per_m), ("wavelength", wavelength_m),
+            ("fsr", fsr_hz), ("circumference", circumference_m))
+    for name, v in vals:
+        if not (np.isfinite(float(v)) and float(v) > 0.0):
+            raise ValueError(f"{name} must be finite and positive")
+    w0 = 2.0 * np.pi * _C_LIGHT / float(wavelength_m)
+    g0 = float(gamma_per_w_per_m) * _HBAR * w0 * float(fsr_hz) ** 2 \
+        * float(circumference_m)
     return float(g0 / (2.0 * np.pi))

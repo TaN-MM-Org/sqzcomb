@@ -74,14 +74,18 @@ from scipy.constants import hbar as _HBAR
 
 from .lle import homogeneous_steady_states
 from .raman import (RamanResponse, noise_factor_from_shock_time,
-                    raman_noise_spectrum, shock_time)
+                    raman_noise_spectrum, scaled_to_shock_time, shock_time,
+                    silica_response)
 from .raman_lle import (_blocks_wrapped, raman_kernel, raman_steady_state,
                         spectral_center)
 from .soliton import soliton_seed
 
 __all__ = ["SolitonComb", "TimingNoise", "soliton_timing_noise",
            "soliton_pump_range", "phase_noise_dbc", "bao_vacuum_timing_psd",
-           "shock_time_from_shift"]
+           "shock_time_from_shift", "SolitonWindow", "soliton_window",
+           "raman_shift_estimate", "shock_time_from_shift_estimate",
+           "DetuningScan", "detuning_scan", "ScanTest",
+           "scan_rejection_chance"]
 
 
 # --------------------------------------------------------------------
@@ -673,3 +677,312 @@ def shock_time_from_shift(comb, shift_hz, response, points=512,
     fitted = response.with_fraction(fr, f"fraction fitted to a shift of "
                                         f"{target:.4g} Hz")
     return shock_time(fitted, comb.width), fitted
+
+
+# --------------------------------------------------------------------
+# can this device hold a soliton? (new in 0.21)
+# --------------------------------------------------------------------
+
+@dataclasses.dataclass
+class SolitonWindow:
+    """Result of `soliton_window`. Powers in W, linewidths kappa / 2 pi
+    in Hz."""
+
+    least_power_w: float          # at the best coupling (see below)
+    linewidth_range_hz: tuple     # allowed loaded linewidths, or None
+    largest_linewidth_hz: float   # 2 delta_omega / sqrt(3), any power
+    linewidth_hz: float           # the one you asked about, or None
+    pump_squared: float           # f^2 at that linewidth
+    pump_squared_needed: float    # 8 zeta_0 / pi^2 at that linewidth
+    holds: bool                   # can that linewidth hold a soliton?
+    fiber_power_w: float          # fiber power needed (absorbed reading)
+    least_absorbed_share: float   # over the allowed range (fiber reading)
+    absorbed: bool
+
+    def summary(self):
+        """A few lines in words."""
+        what = "absorbed" if self.absorbed else "fiber"
+        lines = [f"least {what} power that holds a soliton: "
+                 f"{self.least_power_w * 1e3:.3g} mW"]
+        if self.linewidth_range_hz is None:
+            lines.append("no loaded linewidth can hold a soliton at this "
+                         "power")
+        else:
+            lo, hi = self.linewidth_range_hz
+            lines.append(f"allowed loaded linewidths: {lo / 1e6:.3g} to "
+                         f"{hi / 1e6:.3g} MHz")
+        if self.linewidth_hz is not None:
+            lines.append(f"at {self.linewidth_hz / 1e6:.3g} MHz: f^2 = "
+                         f"{self.pump_squared:.3g}, needs more than "
+                         f"{self.pump_squared_needed:.3g}; "
+                         + ("a soliton can exist" if self.holds
+                            else "no soliton can exist"))
+        return "\n".join(lines)
+
+
+def soliton_window(intrinsic_linewidth_hz, detuning_hz, g0_hz, wavelength_m,
+                   pump_power_w, linewidth_hz=None, absorbed=False):
+    """Which loaded linewidths can hold a soliton at a given pump power
+    and detuning, in laboratory units (new in 0.21).
+
+    In the standard model a soliton exists only for
+    sqrt(3) < zeta_0 < pi^2 f^2 / 8 (Herr et al., Nat. Photonics 8, 145
+    (2014)), with zeta_0 = 2 delta_omega / kappa and
+    f^2 = 8 g kappa_ex P / (kappa^3 hbar omega_0), where kappa = kappa_0
+    + kappa_ex is the loaded linewidth (intrinsic plus coupling part),
+    g the Kerr shift per photon and P the pump power in the coupling
+    fiber or waveguide. A paper often states a linewidth, a detuning and
+    a power that cannot all be true; this finds out.
+
+    intrinsic_linewidth_hz : kappa_0 / 2 pi (from the intrinsic Q:
+        frequency / Q).
+    detuning_hz : delta_omega / 2 pi.
+    g0_hz : g / 2 pi (`sqzcomb.physical.kerr_shift_from_gamma` or
+        `kerr_shift_from_n2`).
+    pump_power_w : P.
+    linewidth_hz : optionally a loaded linewidth kappa / 2 pi to test.
+    absorbed : read pump_power_w as the power absorbed by the resonator,
+        P 4 kappa_0 kappa_ex / kappa^2, instead of the power in the
+        fiber.
+
+    Exact results of the two inequalities: the least fiber power is
+    8 delta_omega hbar omega_0 kappa_0 / (pi^2 g), reached at critical
+    coupling (kappa = 2 kappa_0); the same number is the least absorbed
+    power at every coupling. The allowed range lies between the two
+    roots of kappa_ex / kappa^2 = 2 delta_omega hbar omega_0 / (pi^2 g
+    P), capped at 2 delta_omega / sqrt(3). In the absorbed reading
+    every linewidth from kappa_0 to that cap is allowed once the power
+    is enough, and `fiber_power_w` gives the fiber power the asked
+    linewidth then needs.
+
+    Supplement S9 of the paper (see the module docstring) applies this
+    to the comb of Jeong et al., Optica 7, 1108 (2020); the tests
+    reproduce its numbers (33 mW at least; 2.56 to 6.36 MHz allowed;
+    75 mW for 16 MHz; f^2 = 1.24 against 5.94 needed; about 235 mW in
+    the fiber in the absorbed reading; at least 82 % absorbed).
+    """
+    vals = (("intrinsic linewidth", intrinsic_linewidth_hz),
+            ("detuning", detuning_hz), ("g0", g0_hz),
+            ("wavelength", wavelength_m), ("pump power", pump_power_w))
+    for name, v in vals:
+        if not (np.isfinite(float(v)) and float(v) > 0):
+            raise ValueError(f"{name} must be positive")
+    k0 = 2.0 * np.pi * float(intrinsic_linewidth_hz)
+    dw = 2.0 * np.pi * float(detuning_hz)
+    g = 2.0 * np.pi * float(g0_hz)
+    hw = _HBAR * 2.0 * np.pi * _C / float(wavelength_m)
+    P = float(pump_power_w)
+    least = 8.0 * dw * hw * k0 / (np.pi ** 2 * g)
+    cap = 2.0 * dw / np.sqrt(3.0)
+    rng = None
+    share = None
+    if P >= least and cap > k0:
+        if absorbed:
+            rng = (k0, cap)
+        else:
+            A = 2.0 * dw * hw / (np.pi ** 2 * g * P)
+            root = np.sqrt(max(1.0 - 4.0 * A * k0, 0.0))
+            lo, hi = (1.0 - root) / (2.0 * A), (1.0 + root) / (2.0 * A)
+            if lo < cap:
+                rng = (lo, min(hi, cap))
+                share = float(min(4.0 * k0 * (k - k0) / k ** 2
+                                  for k in rng))
+    f2 = need = holds = fiber = None
+    k_hz = None
+    if linewidth_hz is not None:
+        k_hz = float(linewidth_hz)
+        k = 2.0 * np.pi * k_hz
+        if not (np.isfinite(k) and k > k0):
+            raise ValueError("the loaded linewidth must exceed the intrinsic "
+                             "one")
+        kex = k - k0
+        Pf = P * k ** 2 / (4.0 * k0 * kex) if absorbed else P
+        f2 = float(8.0 * g * kex * Pf / (k ** 3 * hw))
+        zeta = 2.0 * dw / k
+        need = float(8.0 * zeta / np.pi ** 2)
+        holds = bool(zeta > np.sqrt(3.0) and f2 > need)
+        fiber = float(Pf) if absorbed else None
+    return SolitonWindow(
+        least_power_w=float(least),
+        linewidth_range_hz=None if rng is None else
+        (float(rng[0] / (2 * np.pi)), float(rng[1] / (2 * np.pi))),
+        largest_linewidth_hz=float(cap / (2 * np.pi)), linewidth_hz=k_hz,
+        pump_squared=f2, pump_squared_needed=need, holds=holds,
+        fiber_power_w=fiber, least_absorbed_share=share,
+        absorbed=bool(absorbed))
+
+
+# --------------------------------------------------------------------
+# the self-frequency shift in closed form (new in 0.21)
+# --------------------------------------------------------------------
+
+def raman_shift_estimate(comb, shock_time_s):
+    """The Raman self-frequency shift of the soliton, in closed form
+    (new in 0.21):
+
+        Omega = 8 tau_R D2 / (15 kappa D1^2 tau_s^4)
+
+    (Karpov et al., Phys. Rev. Lett. 116, 103902 (2016); Yi et al.,
+    Opt. Lett. 41, 3419 (2016)), with D1 = 2 pi FSR. Returned in Hz as
+    the move of the spectral center, negative (to the red), the sign of
+    `TimingNoise.frequency_shift_hz`. A wavelength shift is
+    lambda^2 |shift| / c.
+
+    This is the first-order (shock-term) estimate: it neglects the
+    shift's own effect on the soliton, dispersive-wave recoil and mode
+    crossings. `soliton_timing_noise` and `shock_time_from_shift` use
+    the full response instead; the tests compare the two.
+    """
+    tr = float(shock_time_s)
+    if not (np.isfinite(tr) and tr >= 0):
+        raise ValueError("the shock time must be finite and >= 0 (seconds)")
+    if not isinstance(comb, SolitonComb):
+        raise TypeError("comb must be a SolitonComb")
+    kappa = 2.0 * np.pi * float(comb.linewidth_hz)
+    D1 = 2.0 * np.pi * float(comb.fsr_hz)
+    om = 8.0 * tr * comb.d2_rad / (15.0 * kappa * D1 ** 2 * comb.width ** 4)
+    return float(-om / (2.0 * np.pi))
+
+
+def shock_time_from_shift_estimate(comb, shift_hz):
+    """The shock time that a measured self-frequency shift implies, from
+    the closed form of `raman_shift_estimate` (new in 0.21). shift_hz is
+    the move of the spectral center (negative, to the red). A quick
+    alternative to the full-model fit `shock_time_from_shift`, which
+    also takes the shape of the response into account."""
+    s = float(shift_hz)
+    if not (np.isfinite(s) and s < 0):
+        raise ValueError("the self-frequency shift must be negative (to "
+                         "the red), in Hz")
+    return float(s / raman_shift_estimate(comb, 1.0))
+
+
+# --------------------------------------------------------------------
+# a detuning scan, and how well it can tell the models apart (new in 0.21)
+# --------------------------------------------------------------------
+
+@dataclasses.dataclass
+class DetuningScan:
+    """Result of `detuning_scan`; one entry per detuning."""
+
+    detunings_hz: np.ndarray
+    soliton_widths_s: np.ndarray       # from D2 and the detuning
+    total_over_vacuum_only: np.ndarray  # at low offset
+    raman_to_vacuum: np.ndarray
+    vacuum_only_coefficient: np.ndarray  # C in C / f^2 (s^2 Hz), or None
+    total_coefficient: np.ndarray       # same for the full model, or None
+    shock_time_s: float
+
+
+def detuning_scan(comb, detunings_hz, shock_time_s, shape=None,
+                  temperature=300.0, points=1024, window=None, check=True):
+    """The full model at several detunings of one device (new in 0.21).
+
+    A scan of the detuning is the cleanest test of the Raman noise: the
+    vacuum part and the Raman part grow differently with it, and the
+    ratio of the two does not depend on the calibration of the timing
+    measurement. For each detuning the device keeps its D2, linewidth
+    and FSR, so the soliton width follows from tau_s^2 = D2 / (2
+    delta_omega D1^2); the pump keeps the same ratio to the least power
+    that holds the soliton (or, if the comb was given a pump power in
+    watts, the same power). The Raman response is `shape` (by default
+    the HC model of silica) scaled to `shock_time_s` at each soliton
+    width, as in Section S14 of the paper (see the module docstring).
+
+    Returns a `DetuningScan`; the absolute coefficients need g0_hz on
+    the comb. Pair the ratios with `scan_rejection_chance` to plan the
+    measurement. Each detuning costs one `soliton_timing_noise` run.
+    """
+    if not isinstance(comb, SolitonComb):
+        raise TypeError("comb must be a SolitonComb")
+    det = np.atleast_1d(np.asarray(detunings_hz, dtype=float))
+    if det.size == 0 or not np.all(np.isfinite(det) & (det > 0)):
+        raise ValueError("detunings must be positive (Hz)")
+    shape = silica_response("hc") if shape is None else shape
+    if not isinstance(shape, RamanResponse):
+        raise TypeError("shape must be a RamanResponse")
+    d2_hz = comb.d2_rad / (2.0 * np.pi)
+    widths, tot, R, cv, ct = [], [], [], [], []
+    for d in det:
+        c = dataclasses.replace(comb, detuning_hz=float(d), d2_hz=d2_hz,
+                                soliton_width_s=None)
+        r = scaled_to_shock_time(shape, shock_time_s, c.width)
+        t = soliton_timing_noise(c, response=r, temperature=temperature,
+                                 points=points, window=window, check=check)
+        widths.append(c.width)
+        tot.append(t.total_over_vacuum_only)
+        R.append(t.raman_to_vacuum)
+        cv.append(t.low_offset_coefficient_vacuum_only)
+        ct.append(t.low_offset_coefficient)
+    have = comb.g0_hz is not None
+    return DetuningScan(
+        detunings_hz=det, soliton_widths_s=np.array(widths),
+        total_over_vacuum_only=np.array(tot), raman_to_vacuum=np.array(R),
+        vacuum_only_coefficient=np.array(cv) if have else None,
+        total_coefficient=np.array(ct) if have else None,
+        shock_time_s=float(shock_time_s))
+
+
+@dataclasses.dataclass
+class ScanTest:
+    """Result of `scan_rejection_chance`."""
+
+    chance: float              # exact chance to reject the wrong model
+    noncentrality: float       # chi-squared of the noise-free readings
+    degrees_of_freedom: int
+    threshold: float           # chi-squared value for rejection
+    simulated: float           # Monte Carlo estimate, or None
+    simulations: int
+
+
+def scan_rejection_chance(ratios, relative_error, level=0.01,
+                          simulations=0, seed=None):
+    """How likely a scan is to reject the wrong model (new in 0.21).
+
+    ratios : the full model over the vacuum-only model at each reading
+        (for example `DetuningScan.total_over_vacuum_only`).
+    relative_error : the relative error of each reading (one number for
+        all, or one per reading); a reading is the logarithm of the
+        low-offset timing spectrum, with a Gaussian error of this size.
+    level : the p-value below which a model is rejected.
+    simulations : if > 0, also estimate the chance by drawing this many
+        data sets (a check of the exact value).
+
+    Each model is fitted with one free overall scale, so any
+    calibration factor of the timing measurement drops out, and judged
+    by the chi-squared of the fit. Fitting one model to data from the
+    other then gives a noncentral chi-squared with n - 1 degrees of
+    freedom and noncentrality lambda = sum w (d - mean_w d)^2, with
+    d = ln(ratio) and w = 1 / error^2, the same whichever model is true.
+    The returned chance is exact for these assumptions (independent
+    Gaussian errors in the logarithm). Section S14 of the paper finds by
+    simulation, for device B, lambda = 51 to 53 and 100 % with five
+    readings and 10 % error, 64 to 67 % with 20 % error, and 84 to 96 %
+    with seven readings and 20 % error; the tests check these.
+    """
+    from scipy.stats import chi2, ncx2
+    r = np.atleast_1d(np.asarray(ratios, dtype=float))
+    if r.size < 2 or not np.all(np.isfinite(r) & (r > 0)):
+        raise ValueError("give at least two positive ratios")
+    e = np.broadcast_to(np.asarray(relative_error, dtype=float), r.shape)
+    if not np.all(np.isfinite(e) & (e > 0)):
+        raise ValueError("the relative error must be positive")
+    a = float(level)
+    if not 0.0 < a < 1.0:
+        raise ValueError("level must lie in (0, 1)")
+    w = 1.0 / e ** 2
+    d = np.log(r)
+    lam = float(np.sum(w * (d - np.sum(w * d) / np.sum(w)) ** 2))
+    df = r.size - 1
+    thr = float(chi2.isf(a, df))
+    chance = float(ncx2.sf(thr, df, lam)) if lam > 0 else a
+    sim = None
+    n = int(simulations)
+    if n > 0:
+        rng = np.random.default_rng(seed)
+        y = d + e * rng.standard_normal((n, r.size))
+        off = (y * w).sum(axis=1) / w.sum()
+        c2 = (w * (y - off[:, None]) ** 2).sum(axis=1)
+        sim = float(np.mean(c2 > thr))
+    return ScanTest(chance=chance, noncentrality=lam, degrees_of_freedom=df,
+                    threshold=thr, simulated=sim, simulations=max(n, 0))

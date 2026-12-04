@@ -42,6 +42,7 @@ from .gaussian import (covariance_xxpp, drift_from_qutip,
 from .soliton import continuation, newton_state, soliton_seed
 from .thermal import thermal_occupation
 from .physical import (RingSpec, intracavity_photons, kerr_shift_from_n2,
+                       kerr_shift_from_gamma,
                        normalized_detuning,
                        normalized_dispersion, normalized_frequency,
                        normalized_pump, physical_frequency, threshold_power)
@@ -69,20 +70,24 @@ from .raman import (FIBER_GAIN_CALIBRATION, MEASURED_SHOCK_TIMES,
                     RamanResponse, noise_factor,
                     noise_factor_from_shock_time, raman_fraction_from_gain,
                     raman_gain, raman_noise_spectrum, scaled_to_shock_time,
-                    shock_time, silica_response, timing_noise_ratio_estimate)
+                    shock_time, silica_response, timing_noise_ratio_estimate,
+                    noise_share_below, law_correction, lin_agrawal_parts)
 from .raman_lle import (raman_fluctuation_matrix, raman_kernel,
                         raman_lle_evolve, raman_noise_covariance,
                         raman_output_variance, raman_steady_state,
                         spectral_center)
 from .timing import (SolitonComb, TimingNoise, bao_vacuum_timing_psd,
                      phase_noise_dbc, shock_time_from_shift,
-                     soliton_pump_range, soliton_timing_noise)
+                     soliton_pump_range, soliton_timing_noise,
+                     SolitonWindow, soliton_window, raman_shift_estimate,
+                     shock_time_from_shift_estimate, DetuningScan,
+                     detuning_scan, ScanTest, scan_rejection_chance)
 from .resonance import (fit_complex_transmission,
                         fit_resonance_transmission, fit_split_resonance,
                         split_transmission, through_amplitude,
                         through_transmission)
 
-__version__ = "0.20.1"
+__version__ = "0.21.0"
 __all__ = [
     "lle_evolve", "homogeneous_steady_states",
     "fluctuation_matrix", "single_mode_parametric",
@@ -120,7 +125,7 @@ __all__ = [
     "resonance_noise_drive", "pump_noise_drive", "gain_noise_drive",
     "lle_mode_amplitudes", "normalized_psd",
     "covariance_evolution", "temporal_mode_variance",
-    "parametric_pulse_drift", "kerr_shift_from_n2",
+    "parametric_pulse_drift", "kerr_shift_from_n2", "kerr_shift_from_gamma",
     # new in 0.14
     "quadrature_extremes", "optimal_quadrature",
     "dark_equivalent_efficiency", "shot_noise_normalize",
@@ -146,5 +151,8 @@ __all__ = [
     "raman_output_variance", "spectral_center",
     "SolitonComb", "TimingNoise", "soliton_timing_noise",
     "soliton_pump_range", "phase_noise_dbc", "bao_vacuum_timing_psd",
-    "shock_time_from_shift",
+    "shock_time_from_shift", "noise_share_below", "law_correction",
+    "lin_agrawal_parts", "SolitonWindow", "soliton_window",
+    "raman_shift_estimate", "shock_time_from_shift_estimate",
+    "DetuningScan", "detuning_scan", "ScanTest", "scan_rejection_chance",
 ]
