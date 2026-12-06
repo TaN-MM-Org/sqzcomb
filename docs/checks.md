@@ -5,7 +5,7 @@ corrections made in past versions. Back to the [README](../README.md).
 
 ## How the results are checked
 
-410 automated tests run on every push and pull request, on Python 3.9,
+414 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest versions the package allows (NumPy 1.22.0, SciPy 1.10.0, QuTiP
 4.7.0). The five QuTiP tests are skipped when QuTiP is not installed,
@@ -531,6 +531,21 @@ calculations:
   shrinks, and the extra low-frequency noise has the width of the
   slowest master-equation rate (2 %). A too-small photon-number basis
   is refused, also by `master_output_spectrum`.
+- Truncated Wigner (new in 0.22): for one driven Kerr mode with about
+  4 photons and a Kerr shift of 0.2 per photon, the photon number, mean
+  field and pair correlation of 20 000 trajectories agree with the
+  exact master equation within 4 standard errors, and the photon number
+  is at least 3 times closer to it than the classical one (which is
+  0.08 off); on a 16-line flat state with a Kerr shift of 1e-4 per
+  photon, the photon numbers and pair correlations of three line pairs
+  agree with `intracavity_covariance` within 4.5 standard errors (4000
+  trajectories); vacuum stays vacuum within 4 standard errors, and a
+  seed gives the same samples. Done once outside the test suite (40 000
+  trajectories, step 0.005): the photon number came out 4.294 +/- 0.010
+  against the exact 4.300 at that point, 4.780 +/- 0.011 against 4.787
+  with a shift of 0.1 per photon (pump 0.7), and 4.642 +/- 0.011
+  against 4.644 with 0.05 (pump 0.5); on the comb with 8000 trajectories every compared moment was
+  within 1.7 standard errors.
 
 **Technical noise**
 
@@ -574,7 +589,10 @@ calculations:
 
 ## Corrections
 
-**0.21.0 (this release)** adds new tools and changes no earlier
+**0.22.0 (this release)** adds a new module and changes no existing
+function, so every earlier result is unchanged.
+
+**0.21.0** adds new tools and changes no earlier
 result: examples 1 to 34 print the same digits as with 0.20.0. One
 statement in the documentation is corrected: `docs/limits.md` said the
 side of a mode crossing in the paper seemed to be the opposite of this

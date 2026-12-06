@@ -1680,6 +1680,70 @@ p < 0.01) essentially always; with 20 % error only two times in three.
 The chance is exact for independent Gaussian errors in the logarithm
 of each reading; the simulation is a check. The scan takes about 10 s.
 
+### 39. Quantum noise without linearizing
+
+```python
+import numpy as np
+import sqzcomb as sq
+
+# One driven Kerr mode (normalized units: detuning 0.5, pump 1.0) whose
+# single-photon Kerr shift is 0.2 of the half linewidth (illustrative):
+# about 4 photons, few enough that one photon's shift matters.
+alpha, F, eps = 0.5, 1.0, 0.2
+psi0 = sq.lle_evolve(np.array([0j]), F, alpha, t_end=30)   # classical state
+
+a, = sq.fock_operators([60])
+ad = a.conj().T
+f = F / np.sqrt(eps)
+H = alpha * (ad @ a) - (eps / 2) * (ad @ ad @ a @ a) + 1j * (f * ad - f * a)
+rho = sq.steady_state(H, [np.sqrt(2) * a], dims=[60])      # exact
+n_exact = np.trace(rho @ (ad @ a).toarray()).real
+
+s = sq.truncated_wigner(psi0, F, alpha, eps, t_end=12, n_traj=20000, seed=1)
+m = sq.tw_mode_moments(s, 0)
+print(f"photons: classical {abs(psi0[0])**2 / eps:.3f}, exact {n_exact:.3f}, "
+      f"truncated Wigner {m['n']:.3f} +/- {m['n_stderr']:.3f}")
+
+# The same method on a whole comb: a flat state on 16 lines, against the
+# linearized covariance, with a tiny Kerr shift per photon.
+alpha, F, d2, n = 0.3, 0.9, -0.02, 16
+r0 = sq.homogeneous_steady_states(F, alpha)[0]
+psi0 = np.full(n, F / (1 + 1j * (alpha - r0)))
+M, modes = sq.fluctuation_matrix(psi0, alpha, (d2,))
+V = sq.intracavity_covariance(M, np.ones(n))
+s = sq.truncated_wigner(psi0, F, alpha, 1e-4, dispersion=(d2,), t_end=12,
+                        n_traj=4000, seed=2)
+for k in (1, 7):
+    i = list(modes).index(k)
+    r = sq.tw_mode_moments(s, k)
+    print(f"line {k}: photons linearized {V[n + i, n + i].real:.3f}, "
+          f"truncated Wigner {r['n']:.3f} +/- {r['n_stderr']:.3f}")
+```
+
+```
+photons: classical 4.380, exact 4.300, truncated Wigner 4.281 +/- 0.014
+line 1: photons linearized 0.144, truncated Wigner 0.166 +/- 0.010
+line 7: photons linearized 0.277, truncated Wigner 0.293 +/- 0.013
+```
+
+The exact master equation (example 12) holds one or two modes; the
+linearized spectra hold a whole comb but only small Gaussian
+fluctuations. `truncated_wigner` (new in 0.22) samples the Wigner
+function of every line of the ring at once: each trajectory is the LLE
+started from vacuum noise around the classical state, with the vacuum
+noise of the loss added at each step and the Kerr term in the
+symmetric ordering. Averages over trajectories are symmetrically
+ordered moments, which `tw_mode_moments` turns into photon numbers and
+pair correlations with their standard errors. For one mode with about
+4 photons, where one photon's Kerr shift is not negligible, it agrees
+with the exact master equation (4.281 +/- 0.014 against 4.300) where
+the classical number is 0.08 off. On a comb of 16 lines with many
+photons it agrees with the linearized covariance within the
+statistical error (here about two standard errors for line 1). The
+method drops the third-order terms of the Wigner equation, so it is
+for lines that hold many photons, and it cannot show a negative Wigner
+function. The two runs take about 15 s together.
+
 ## Tutorials
 
 Three scripts in `examples/` go from synthetic "measured" data (made

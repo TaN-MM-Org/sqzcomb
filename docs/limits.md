@@ -208,10 +208,16 @@ left:
 - **Above threshold and non-Gaussian states.** The Kerr parametric
   oscillator's bright states and the exact master equation (examples
   11 and 12) cover these for one or two modes. The exact model's cost
-  grows as `cutoff^(2n)` for `n` modes, so a whole comb above
-  threshold is still only available linearized around a stable steady
-  state (such as a soliton); the linearized spectra still refuse an
-  unstable drift matrix.
+  grows as `cutoff^(2n)` for `n` modes. For a whole comb,
+  `truncated_wigner` (since 0.22, example 39) samples the quantum noise
+  without linearizing, but it is an approximation that drops the
+  third-order terms of the Wigner equation: it is good when the lines
+  that matter hold many photons, it cannot show a negative Wigner
+  function, and its averages carry the statistical error of the number
+  of trajectories (about 1 % of a sideband's photon number with 4000).
+  It gives intracavity moments at one time, not output spectra; the
+  output spectra of a comb are still the linearized ones, around a
+  stable steady state, and they still refuse an unstable drift matrix.
 - **Technical noise.** Any classical noise with a known spectrum can
   now be carried through the resonator (example 13). The spectrum
   itself (thermorefractive, laser noise) is not computed from

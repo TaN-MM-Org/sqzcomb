@@ -225,6 +225,12 @@ come from. Back to the [README](../README.md).
   moments, and the output noise spectrum.
 - `fock_state`, `coherent_state`, `wigner`, `wigner_negativity`:
   states to start from, the Wigner function, and its negative volume.
+- `truncated_wigner` (returns `WignerSamples`), `tw_mode_moments`
+  (new in 0.22): the quantum noise of every line of the comb without
+  linearizing, by sampling the Wigner function with the stochastic LLE
+  (truncated Wigner method), and the photon numbers and pair
+  correlations of chosen lines with their statistical errors
+  (example 39).
 
 **Technical noise**
 
