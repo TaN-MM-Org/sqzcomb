@@ -60,6 +60,7 @@ from .master import (coherent_state, fock_operators, fock_state,
                      kerr_parametric_master, liouvillian, master_evolve,
                      master_moments, master_output_spectrum, steady_state,
                      wigner, wigner_negativity)
+from .wigner_sde import WignerSamples, truncated_wigner, tw_mode_moments
 from .technical import (classical_noise_variance,
                         classical_noise_variance_ports, gain_noise_drive,
                         lle_mode_amplitudes, normalized_psd,
@@ -87,7 +88,7 @@ from .resonance import (fit_complex_transmission,
                         split_transmission, through_amplitude,
                         through_transmission)
 
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 __all__ = [
     "lle_evolve", "homogeneous_steady_states",
     "fluctuation_matrix", "single_mode_parametric",
@@ -155,4 +156,6 @@ __all__ = [
     "lin_agrawal_parts", "SolitonWindow", "soliton_window",
     "raman_shift_estimate", "shock_time_from_shift_estimate",
     "DetuningScan", "detuning_scan", "ScanTest", "scan_rejection_chance",
+    # new in 0.22
+    "truncated_wigner", "WignerSamples", "tw_mode_moments",
 ]
