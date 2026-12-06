@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.22.0 (2026-12-06)
+
+The quantum noise of a whole comb without linearizing. Every earlier
+result is unchanged.
+
+### Added
+
+- `truncated_wigner` (returns `WignerSamples`) and `tw_mode_moments`:
+  the truncated Wigner method for the LLE. Trajectories of the LLE
+  start from vacuum noise around a classical state, get the vacuum
+  noise of the loss at each step (drawn exactly for the step), and use
+  the Kerr phase `|psi|^2 - n eps` of the symmetrically ordered
+  multimode Kerr Hamiltonian; averages are symmetrically ordered
+  moments, returned with standard errors. Checked against the exact
+  master equation for one driven mode with about 4 photons (photon
+  number 4.281 +/- 0.014 against 4.300; classical 4.380) and against
+  the linearized covariance of a 16-line comb.
+- Example 39; 4 new tests (414 in all).
+
 ## 0.21.0 (2026-12-04)
 
 New tools from the revised Raman timing paper (T. M. Mahim, M. M.

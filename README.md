@@ -170,7 +170,7 @@ The details live in the `docs` folder:
 
 ## How it is checked
 
-410 automated tests run on every change, on Python 3.9 to 3.14 and
+414 automated tests run on every change, on Python 3.9 to 3.14 and
 with the oldest NumPy, SciPy and QuTiP the package allows. They compare
 against a closed-form result, an exact identity, a published number or
 the same quantity worked out a second, different way; none compares
